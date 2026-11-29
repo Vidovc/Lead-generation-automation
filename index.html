@@ -1,0 +1,258 @@
+<!doctype html>
+<html lang="sl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>*,*::before,*::after{box-sizing:border-box}body{margin:0}img{max-width:100%}</style>
+<title>AI Lead Gen Pipeline</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=Manrope:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: one narrow reading column; the pipeline runs down a vertical rail, gates break the rail in amber. */
+:root{
+  --bg:#f5f6f8; --surface:#ffffff; --ink:#151a24; --muted:#5a6273; --line:#dde1e8;
+  --accent:#2747d6; --accent-soft:#e6ebfd; --gate:#b4580a; --gate-soft:#fdf0e2; --ok:#16794a; --no:#b42318;
+  --code-bg:#eef0f4;
+  --f-display:"Bricolage Grotesque", "Segoe UI", system-ui, sans-serif;
+  --f-body:"Manrope", "Segoe UI", system-ui, sans-serif;
+  --f-mono:"JetBrains Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#0f1219; --surface:#171b25; --ink:#e8ebf2; --muted:#9aa3b5; --line:#2a3040;
+  --accent:#8ba2ff; --accent-soft:#1d2546; --gate:#f2a457; --gate-soft:#33230f; --ok:#4cc38a; --no:#ff7b72;
+  --code-bg:#11151e; color-scheme:dark }}
+:root[data-theme="dark"]{
+  --bg:#0f1219; --surface:#171b25; --ink:#e8ebf2; --muted:#9aa3b5; --line:#2a3040;
+  --accent:#8ba2ff; --accent-soft:#1d2546; --gate:#f2a457; --gate-soft:#33230f; --ok:#4cc38a; --no:#ff7b72;
+  --code-bg:#11151e; color-scheme:dark }
+
+body{background:var(--bg);color:var(--ink);font-family:var(--f-body);font-size:16px;line-height:1.6;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:760px;margin:0 auto;padding-block:56px 72px;display:flex;flex-direction:column;gap:56px}
+h1,h2,h3{font-family:var(--f-display);text-wrap:balance;margin:0;line-height:1.15}
+h1{font-size:clamp(2rem,6vw,3.1rem);font-weight:700;letter-spacing:-.02em}
+h2{font-size:1.6rem;font-weight:700}
+h3{font-size:1.15rem;font-weight:700}
+p{margin:0}
+.eyebrow{font-family:var(--f-mono);font-size:.75rem;letter-spacing:.08em;text-transform:uppercase;color:var(--accent)}
+.lede{font-size:1.12rem;color:var(--muted);max-width:62ch}
+code,.mono{font-family:var(--f-mono);font-size:.86em}
+code{background:var(--code-bg);padding:1px 6px;border-radius:4px}
+
+header{display:flex;flex-direction:column;gap:18px}
+.stats{display:flex;flex-wrap:wrap;gap:10px 28px;padding-top:8px;border-top:1px solid var(--line)}
+.stat{display:flex;flex-direction:column}
+.stat b{font-family:var(--f-display);font-size:1.4rem;font-variant-numeric:tabular-nums}
+.stat span{font-size:.82rem;color:var(--muted)}
+
+section{display:flex;flex-direction:column;gap:20px}
+
+/* pipeline rail */
+.rail{list-style:none;margin:0;padding:0;display:flex;flex-direction:column}
+.step{display:grid;grid-template-columns:40px minmax(0,1fr);gap:0 16px;position:relative}
+.step::before{content:"";position:absolute;left:19px;top:40px;bottom:0;width:2px;background:var(--line)}
+.step:last-child::before{display:none}
+.num{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;background:var(--surface);
+  border:2px solid var(--accent);color:var(--accent);font-family:var(--f-mono);font-weight:500;font-size:.85rem;position:relative;z-index:1}
+.body{padding-bottom:32px;display:flex;flex-direction:column;gap:8px;min-width:0}
+.body h3{padding-top:7px}
+.tool{display:inline-flex;align-self:flex-start;font-family:var(--f-mono);font-size:.72rem;color:var(--muted);
+  border:1px solid var(--line);border-radius:999px;padding:2px 10px}
+.step.gate .num{border-color:var(--gate);color:var(--gate);border-radius:8px;transform:rotate(45deg)}
+.step.gate .num span{transform:rotate(-45deg)}
+.trick{background:var(--gate-soft);border-left:3px solid var(--gate);padding:10px 14px;border-radius:0 6px 6px 0;font-size:.95rem}
+.trick strong{color:var(--gate)}
+
+/* example blocks */
+pre{margin:0;background:var(--code-bg);border:1px solid var(--line);border-radius:8px;padding:14px 16px;
+  overflow-x:auto;font-family:var(--f-mono);font-size:.8rem;line-height:1.55}
+.k{color:var(--accent)} .s{color:var(--ok)} .n{color:var(--gate)}
+
+/* score bands + simulator */
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:22px;display:flex;flex-direction:column;gap:18px}
+.bands{display:grid;grid-template-columns:39fr 30fr 20fr 11fr;height:14px;border-radius:7px;overflow:hidden}
+.bands div:nth-child(1){background:color-mix(in srgb,var(--muted) 30%,transparent)}
+.bands div:nth-child(2){background:color-mix(in srgb,var(--gate) 45%,transparent)}
+.bands div:nth-child(3){background:color-mix(in srgb,var(--ok) 55%,transparent)}
+.bands div:nth-child(4){background:var(--ok)}
+.band-labels{display:grid;grid-template-columns:39fr 30fr 20fr 11fr;font-size:.75rem;color:var(--muted);gap:4px}
+.band-labels span{min-width:0}
+.sim{display:flex;flex-direction:column;gap:10px}
+.sim-row{display:flex;flex-wrap:wrap;align-items:center;gap:12px 20px}
+.sim label{font-size:.9rem;font-weight:600}
+input[type=range]{flex:1;min-width:180px;accent-color:var(--accent)}
+.score{font-family:var(--f-display);font-size:1.8rem;font-variant-numeric:tabular-nums;min-width:3ch}
+.verdict{font-weight:600;font-size:.95rem;padding:6px 12px;border-radius:6px}
+.verdict.pass{background:color-mix(in srgb,var(--ok) 15%,transparent);color:var(--ok)}
+.verdict.stop{background:color-mix(in srgb,var(--no) 13%,transparent);color:var(--no)}
+.note{font-size:.85rem;color:var(--muted)}
+
+.rules{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:20px}
+.rules ul{margin:0;padding-left:18px;display:flex;flex-direction:column;gap:4px;font-size:.95rem}
+.banned{display:flex;flex-wrap:wrap;gap:6px}
+.banned span{font-family:var(--f-mono);font-size:.75rem;text-decoration:line-through;color:var(--no);
+  border:1px solid color-mix(in srgb,var(--no) 35%,transparent);border-radius:4px;padding:2px 8px}
+
+.email{background:var(--surface);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.email-head{padding:12px 18px;border-bottom:1px solid var(--line);font-size:.88rem;color:var(--muted);display:flex;flex-direction:column;gap:2px}
+.email-head b{color:var(--ink)}
+.email-body{padding:18px;white-space:pre-line;font-size:.97rem}
+
+.why ul{margin:0;padding-left:18px;display:flex;flex-direction:column;gap:8px}
+footer{font-size:.85rem;color:var(--muted);border-top:1px solid var(--line);padding-top:20px}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+</style>
+</head>
+<body>
+
+<div class="wrap">
+<header>
+  <span class="eyebrow">Make.com · OpenAI · Google Sheets</span>
+  <h1>AI lead generation, ki sam kvalificira in napiše prvi mail</h1>
+  <p class="lede">Avtomatizacija, ki sem jo zgradil za podjetje za zunanje čiščenje objektov. Iz seznama podjetij obišče njihovo spletno stran, z AI oceni, ali so dober potencialni kupec, in samo za dobre napiše personaliziran osnutek maila v slovenščini. Človek ga pred pošiljanjem le pregleda.</p>
+  <div class="stats">
+    <div class="stat"><b>11</b><span>modulov v scenariju</span></div>
+    <div class="stat"><b>2</b><span>AI koraka (analiza + pisanje)</span></div>
+    <div class="stat"><b>15 min</b><span>interval izvajanja</span></div>
+    <div class="stat"><b>0</b><span>samodejno poslanih mailov</span></div>
+  </div>
+</header>
+
+<section>
+  <h2>Kako teče</h2>
+  <ol class="rail">
+    <li class="step"><div class="num"><span>1</span></div><div class="body">
+      <h3>Vzame naslednja neobdelana podjetja</h3><span class="tool">Google Sheets · Filter rows</span>
+      <p>Seznam podjetij z imenom, spletno stranjo in storitvijo, ki jo želim ponuditi.</p>
+      <p class="trick"><strong>Trik:</strong> filter vzame samo vrstice, ki imajo spletno stran in v stolpcu <code>ODDANO</code> še nimajo vpisa. Ko scenarij teče vsakih 15 minut, nikoli ne obdela istega podjetja dvakrat.</p>
+    </div></li>
+
+    <li class="step"><div class="num"><span>2</span></div><div class="body">
+      <h3>Prebere spletno stran</h3><span class="tool">HTTP · GET</span>
+      <p>Prenese HTML strani, ki služi kot edini vir informacij za AI.</p>
+    </div></li>
+
+    <li class="step"><div class="num"><span>3</span></div><div class="body">
+      <h3>Poišče kontaktni e-naslov</h3><span class="tool">Regex parser</span>
+      <p>Iz HTML-ja izlušči vse e-naslove s preprostim regularnim izrazom.</p>
+      <pre>[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}</pre>
+      <p class="trick"><strong>Trik:</strong> e-naslov najdem brez AI. Regex je zastonj in hiter, AI pa uporabim samo tam, kjer je res potrebno razumevanje.</p>
+    </div></li>
+
+    <li class="step"><div class="num"><span>4</span></div><div class="body">
+      <h3>Skrajša besedilo in počaka</h3><span class="tool">Set variable · Sleep 10 s</span>
+      <p>Vsebina strani se odreže na prvih 4000 znakov, nato scenarij počaka 10 sekund.</p>
+      <p class="trick"><strong>Trik:</strong> krajši vnos pomeni nižji strošek na podjetje, pavza pa prepreči, da bi pri večjem seznamu zadel omejitve OpenAI API-ja.</p>
+    </div></li>
+
+    <li class="step"><div class="num"><span>5</span></div><div class="body">
+      <h3>AI analitik oceni podjetje</h3><span class="tool">OpenAI · gpt-4.1-mini</span>
+      <p>Prvi model dela kot B2B analitik. Ugotovi, s čim se podjetje ukvarja, ali ima fizično infrastrukturo (fasade, strehe, sončne elektrarne, površine), katere storitve so zanj smiselne in koga kontaktirati. Vrne strukturiran JSON:</p>
+<pre>{
+  <span class="k">"industry"</span>: <span class="s">"Gradbeništvo (fasade in ometi)"</span>,
+  <span class="k">"physical_infrastructure_detected"</span>: <span class="n">true</span>,
+  <span class="k">"evidence"</span>: [<span class="s">"Podjetje izvaja fasaderska dela"</span>],
+  <span class="k">"relevant_services"</span>: [<span class="s">"Facade cleaning"</span>],
+  <span class="k">"recommended_contact_type"</span>: <span class="s">"Facility Manager"</span>,
+  <span class="k">"lead_score"</span>: <span class="n">75</span>,
+  <span class="k">"confidence"</span>: <span class="n">80</span>,
+  <span class="k">"email"</span>: <span class="s">"info@…"</span>
+}</pre>
+      <p class="trick"><strong>Trik:</strong> prompt prepoveduje ugibanje. Vsak zaključek mora imeti dokaz s strani (<code>evidence</code>), besede kot »verjetno« ali »običajno« so prepovedane, ob premalo podatkih pa mora model znižati <code>confidence</code>. Tako ocena temelji na dejstvih, ne na halucinacijah.</p>
+    </div></li>
+
+    <li class="step gate"><div class="num"><span>?</span></div><div class="body">
+      <h3>Vrata: gre lead naprej?</h3><span class="tool">Make filter · lead_score ≥ prag</span>
+      <p>Šele tu se odloči, ali se splača porabiti drugi AI klic. Podjetja pod pragom se ustavijo, kar prihrani denar in ohrani kakovost.</p>
+    </div></li>
+
+    <li class="step"><div class="num"><span>6</span></div><div class="body">
+      <h3>AI napiše prvi kontaktni mail</h3><span class="tool">OpenAI · gpt-4.1-mini</span>
+      <p>Drugi model piše kot slovenski lastnik podjetja, ne kot marketinški oddelek. Uporabi samo podatke iz analize in omeni točno eno storitev, ki je za to podjetje izbrana v tabeli.</p>
+    </div></li>
+
+    <li class="step"><div class="num"><span>7</span></div><div class="body">
+      <h3>Osnutek v Drafts, ne pošiljanje</h3><span class="tool">IMAP · Create draft</span>
+      <p>Mail se shrani kot osnutek v nabiralnik, naslovljen na najdeni e-naslov.</p>
+      <p class="trick"><strong>Trik:</strong> če regex ne najde naslova, se osnutek vseeno ustvari na interni naslov (<code>ifempty</code>). Dober lead se ne izgubi, samo kontakt dopolnim ročno. In ker gre vse v osnutke, človek vedno zadnji klikne »Pošlji«.</p>
+    </div></li>
+
+    <li class="step"><div class="num"><span>8</span></div><div class="body">
+      <h3>Označi podjetje kot obdelano</h3><span class="tool">Google Sheets · Update row</span>
+      <p>V stolpec <code>ODDANO</code> zapiše »oddano«, kar zapre zanko iz koraka 1.</p>
+    </div></li>
+  </ol>
+</section>
+
+<section>
+  <h2>Kako deluje ocenjevanje</h2>
+  <div class="panel">
+    <p>AI vrne <code>lead_score</code> od 0 do 100 po vnaprej določenih pasovih. Premakni drsnik in poglej, kaj bi se zgodilo s podjetjem pri pragu 70.</p>
+    <div>
+      <div class="bands" aria-hidden="true"><div></div><div></div><div></div><div></div></div>
+      <div class="band-labels"><span>0–39 šibko ujemanje</span><span>40–69 nejasna priložnost</span><span>70–89 jasna infrastruktura</span><span>90+ velik objekt</span></div>
+    </div>
+    <div class="sim">
+      <div class="sim-row">
+        <label for="score">lead_score</label>
+        <input type="range" id="score" min="0" max="100" value="75">
+        <span class="score" id="scoreOut">75</span>
+      </div>
+      <div class="sim-row"><span class="verdict pass" id="verdict">Gre naprej → AI napiše osnutek maila</span></div>
+      <p class="note">Primer s pravega zagona: gradbeno podjetje za fasade, ocena 75, zaupanje 80 %, predlagana storitev čiščenje fasad.</p>
+    </div>
+  </div>
+</section>
+
+<section>
+  <h2>Pravila za pisanje maila</h2>
+  <div class="rules">
+    <div><h3>Mora</h3><ul>
+      <li>biti v slovenščini, 40–80 besed</li>
+      <li>omeniti eno konkretno stvar o podjetju</li>
+      <li>omeniti samo izbrano storitev</li>
+      <li>končati s preprostim vprašanjem</li>
+      <li>vrniti JSON z <code>subject</code> in <code>body</code></li>
+    </ul></div>
+    <div><h3>Ne sme</h3>
+      <div class="banned"><span>vodilni ponudnik</span><span>celovite rešitve</span><span>optimizacija procesov</span><span>povečanje učinkovitosti</span><span>podaljšanje življenjske dobe</span></div>
+      <p class="note" style="margin-top:10px">Prav tako ne sme sklepati o velikosti podjetja ali predpostaviti, da imajo problem s čiščenjem.</p>
+    </div>
+  </div>
+  <div class="email">
+    <div class="email-head"><span>Zadeva: <b>Pomoč pri čiščenju fasad?</b></span><span>Primer osnutka (podjetje anonimizirano)</span></div>
+    <div class="email-body">Pozdravljeni,
+
+opazil sem, da se pri vašem podjetju ukvarjate z izvedbo fasad in ometov. Ukvarjamo se s čiščenjem fasad, zato me zanima, ali tovrstno storitev kdaj potrebujete pri svojih ali naročnikovih objektih?
+
+Lep pozdrav,
+[ime podjetja]</div>
+  </div>
+</section>
+
+<section class="why">
+  <h2>Zakaj je zgrajen tako</h2>
+  <ul>
+    <li><strong>AI samo tam, kjer razmišlja.</strong> Iskanje e-naslovov, filtriranje in zapisovanje dela navadna logika. Model dobi samo presojo in pisanje.</li>
+    <li><strong>Dva ločena koraka namesto enega velikega prompta.</strong> Analiza in pisanje imata vsak svojo vlogo in svoj format, zato ju lahko testiram in izboljšujem posebej.</li>
+    <li><strong>Strukturiran izhod.</strong> Oba AI koraka vrneta JSON, ki ga Make razčleni v polja, zato se podatki lahko filtrirajo in shranijo brez ročnega dela.</li>
+    <li><strong>Človek ostane v zanki.</strong> Nič se ne pošlje samo od sebe. Avtomatizacija opravi 90 % dela, odločitev ostane ljudem.</li>
+  </ul>
+</section>
+
+<footer>Vid Cankar · študent FE Ljubljana · avtomatizacije in AI integracije</footer>
+</div>
+
+<script>
+(function(){
+  var r=document.getElementById('score'),o=document.getElementById('scoreOut'),v=document.getElementById('verdict');
+  function upd(){var s=+r.value;o.textContent=s;
+    if(s>=70){v.className='verdict pass';v.textContent='Gre naprej → AI napiše osnutek maila';}
+    else{v.className='verdict stop';v.textContent='Ustavi se → brez drugega AI klica, brez maila';}}
+  r.addEventListener('input',upd);upd();
+})();
+</script>
+</body>
+</html>
