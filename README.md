@@ -2,7 +2,7 @@
 
 Predstavitev Make.com avtomatizacije, ki z AI kvalificira podjetja in pripravi personalizirane osnutke prodajnih mailov v slovenščini.
 
-**Odpri predstavitev:** https://vidovc.github.io/lead-generation-automation/
+**Odpri predstavitev:** https://vidovc.github.io/Lead-generation-automation/
 
 Vsebina:
 
